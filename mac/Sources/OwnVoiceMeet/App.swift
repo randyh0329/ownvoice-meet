@@ -1,6 +1,6 @@
-// OwnVoice Meet for the Mac: a caption window that floats over the meeting; Reply, Script and
-// Summary windows around it; Settings; a menu bar item. Every word of the interface comes from
-// Localizable.strings (en, zh-Hant, zh-Hans).
+// OwnVoice Meet for the Mac: a caption window that floats over the meeting; Reply, Script,
+// Summary and Docs Q&A windows around it; Settings; a menu bar item. Every word of the interface
+// comes from Localizable.strings (en, zh-Hant, zh-Hans).
 // No @State anywhere: with the macOS 27 SDK it is a macro whose plugin ships only with Xcode, and
 // the app also builds with the Command Line Tools. State lives in AppModel (Observation's macros
 // are in both).
@@ -34,6 +34,11 @@ struct OwnVoiceMeetApp: App {
             SummaryView().environment(model)
         }
         .defaultSize(width: 460, height: 420)
+
+        Window("Docs Q&A", id: "docs") {
+            DocsView().environment(model)
+        }
+        .defaultSize(width: 580, height: 640)
 
         Settings {
             SettingsView().environment(model)
@@ -133,6 +138,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("2")
             Button("Summary") { openWindow(id: "summary") }
                 .keyboardShortcut("3")
+            Button("Docs Q&A") { openWindow(id: "docs") }
+                .keyboardShortcut("4")
             Divider()
         }
     }

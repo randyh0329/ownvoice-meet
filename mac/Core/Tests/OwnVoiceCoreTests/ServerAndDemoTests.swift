@@ -35,7 +35,7 @@ final class ServerModelsTests: XCTestCase {
 
 final class DemoTests: XCTestCase {
     func testADozenLinesInBothScripts() {
-        XCTAssertEqual(Demo.lines.count, 12)
+        XCTAssertEqual(Demo.lines.count, 13)
         for line in Demo.lines + [Demo.reply] {
             XCTAssertFalse(line.english.isEmpty)
             XCTAssertNotEqual(line.traditional, line.simplified, line.english)

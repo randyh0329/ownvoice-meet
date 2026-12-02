@@ -1,8 +1,8 @@
-// Window behaviour SwiftUI does not offer on its own: the Reply, Script and Summary windows kept
-// out of screen sharing, a captions window that lets clicks through to the meeting underneath,
-// backgrounds that fade while the text stays solid, shortcuts that work while another app (Zoom)
-// is in front, the menu bar item that turns click-through off again (a window that ignores the
-// mouse cannot be clicked back), and keeping the Mac awake while listening.
+// Window behaviour SwiftUI does not offer on its own: the Reply, Script, Summary and Docs Q&A
+// windows kept out of screen sharing, a captions window that lets clicks through to the meeting
+// underneath, backgrounds that fade while the text stays solid, shortcuts that work while another
+// app (Zoom) is in front, the menu bar item that turns click-through off again (a window that
+// ignores the mouse cannot be clicked back), and keeping the Mac awake while listening.
 
 import AppKit
 import Carbon.HIToolbox
@@ -161,6 +161,7 @@ struct MenuBarMenu: View {
         Button("Show Captions") { WindowControl.shared.show("captions") }
         Button("Type a Reply") { WindowControl.shared.showReply() }
             .globalShortcut(.reply)
+        Button("Show Docs Q&A") { WindowControl.shared.show("docs") }
         Button("New Segment Now") { model.quickNewSegment() }
             .globalShortcut(.newSegment)
             .disabled(!model.isListening)

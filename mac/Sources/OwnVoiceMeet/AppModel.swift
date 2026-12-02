@@ -1,9 +1,9 @@
 // The app's state: settings, caption lines, listening, and the windows around them (reply,
-// script, summary, usage). Listening wires an audio source to a recognizer; each finished line goes
-// to the translator (or comes translated, with Live Translate), into the session record (transcript,
-// summary, recording) and the summary. Cloud recognition pauses while the room is quiet, and
-// listening stops after a long quiet. No @State in the views (see App.swift): what a window keeps
-// lives here.
+// script, summary, Docs Q&A, usage). Listening wires an audio source to a recognizer; each finished
+// line goes to the translator (or comes translated, with Live Translate), into the session record
+// (transcript, summary, recording), the summary and Docs Q&A (Docs.swift). Cloud recognition
+// pauses while the room is quiet, and listening stops after a long quiet. No @State in the views
+// (see App.swift): what a window keeps lives here.
 
 import AVFoundation
 import Foundation
@@ -94,6 +94,10 @@ final class AppModel {
     private(set) var replyChinese = ""
     private(set) var replyText = ""
     private(set) var replyWorking = false
+
+    // Docs Q&A window (Docs.swift): the documents, and the questions answered from them.
+    let docs = DocsLibrary()
+    let docsQA = DocsAssistant()
 
     // Script window
     var script = ScriptFile.load() {
@@ -200,6 +204,7 @@ final class AppModel {
         inFlight.removeAll()
         cancelEarlyTranslations()
         book.speaker = currentSpeaker
+        docsQA.window.reset()
         voiceSpeaker.removeAll()
         lineVoice.removeAll()
         labelledByHand.removeAll()
@@ -369,6 +374,8 @@ final class AppModel {
                     let id = book.finish(line.english)
                     demoOpenLine = nil
                     if let id {
+                        // As when listening: a question the sample document answers gets its card.
+                        docsLineFinished(id)
                         for chinese in Demo.translationSteps(line.chinese(variant)) {
                             book.setTranslation(chinese, for: id)
                             try await Self.demoPause(60)
@@ -409,6 +416,7 @@ final class AppModel {
         let before = captionsState
         book.clear()
         book.speaker = currentSpeaker
+        docsQA.window.reset()
         // Live Translate's lines still on their way keep their numbers: they are still written to
         // the transcript when they finish, just not shown.
         summary = ""
@@ -715,6 +723,7 @@ final class AppModel {
                 // Live Translate, hearing the same sound, brings this line's Chinese when it heard all of it.
                 FollowingState.shared.lineOpened(id)
                 if !FollowingState.shared.lineEnded(id, book.heard(id) ?? text) { translate(id) }
+                docsLineFinished(id)
             } else {
                 // The sentence came to nothing: an early translation of it still running is cancelled.
                 for id in lineTranslations.dropUnfinished() { cancelEarly(id) }
@@ -736,6 +745,7 @@ final class AppModel {
             if done {
                 record?.finished(id, heard: text)
                 heardTo(id)
+                docsLineFinished(id)
             }
         case let .lineTranslated(n, text, done):
             guard let id = interpLines[n] else { return }
@@ -922,7 +932,7 @@ final class AppModel {
         UsageStore.save(monthUsage)
     }
 
-    private func addTokens(_ model: String, _ tokens: Tokens) {
+    func addTokens(_ model: String, _ tokens: Tokens) {
         rollMonth()
         sessionUsage.addTokens(model, tokens)
         monthUsage.addTokens(model, tokens)
@@ -1016,7 +1026,7 @@ final class AppModel {
     }
 
     /// The finished lines before the newest, for replies.
-    private var recentLines: [String] {
+    var recentLines: [String] {
         Array(book.lines.filter(\.isFinal).suffix(8).map(\.heard))
     }
 

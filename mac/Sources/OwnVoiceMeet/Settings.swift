@@ -367,8 +367,8 @@ struct AppSettings: Codable, Equatable {
     var customBackground = "#0C0C0C"
     var customMonospaced = true
     // MARK: Windows: screen sharing, text size and background per window, translation only
-    /// The Reply, Script and Summary windows are left out of screen sharing, recordings and
-    /// screenshots (what the user is about to say stays private).
+    /// The Reply, Script, Summary and Docs Q&A windows are left out of screen sharing, recordings
+    /// and screenshots (what the user is about to say stays private).
     var hideFromCapture = true
     /// How solid each window's background is (WindowLook.opacityRange); the text always stays solid.
     var captionsOpacity = 1.0
@@ -381,6 +381,15 @@ struct AppSettings: Codable, Equatable {
     var summaryFontSize = 20.0
     /// The captions window shows only the translations, not what was heard.
     var translationOnly = false
+
+    // MARK: Docs Q&A
+    /// A question in the captions that the documents answer gets a suggested answer on its own
+    /// (Pause in the Docs Q&A window). Answer from Docs works either way.
+    var docsAutoSuggest = true
+    /// How well the documents must match a question before it goes to the model (SuggestGuard).
+    var docsThreshold = SuggestGuard.defaultThreshold
+    var docsOpacity = 1.0
+    var docsFontSize = 20.0
 
     // MARK: A talk in the room
     /// The microphone's Core Audio UID; empty = the Mac's default input.
@@ -450,6 +459,16 @@ struct AppSettings: Codable, Equatable {
         summaryFontSize = (try? c.decodeIfPresent(Double.self, forKey: .summaryFontSize)) ?? fontSize
         translationOnly = (try? c.decodeIfPresent(Bool.self, forKey: .translationOnly)) ?? d.translationOnly
         checkUpdatesAtLaunch = (try? c.decodeIfPresent(Bool.self, forKey: .checkUpdatesAtLaunch)) ?? d.checkUpdatesAtLaunch
+        // MARK: Docs Q&A
+        docsAutoSuggest = (try? c.decodeIfPresent(Bool.self, forKey: .docsAutoSuggest)) ?? d.docsAutoSuggest
+        docsThreshold = Self.clampedThreshold((try? c.decodeIfPresent(Double.self, forKey: .docsThreshold)) ?? d.docsThreshold)
+        docsOpacity = WindowLook.clampOpacity((try? c.decodeIfPresent(Double.self, forKey: .docsOpacity)) ?? d.docsOpacity)
+        docsFontSize = (try? c.decodeIfPresent(Double.self, forKey: .docsFontSize)) ?? fontSize
+    }
+
+    /// A stored threshold brought back into SuggestGuard.thresholdRange.
+    static func clampedThreshold(_ value: Double) -> Double {
+        min(max(value, SuggestGuard.thresholdRange.lowerBound), SuggestGuard.thresholdRange.upperBound)
     }
 
     /// Where sessions are saved.

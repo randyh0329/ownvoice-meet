@@ -270,6 +270,7 @@ private struct SummarySavingTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            DocsSection()
             AgendaSection()
             Section("Saving") {
                 Picker("Keep", selection: $model.settings.saveMode) {
@@ -357,6 +358,36 @@ private struct MicrophoneRows: View {
     }
 }
 
+/// Docs Q&A: whether answers are suggested on their own, and how well the documents must match.
+private struct DocsSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Section("Docs Q&A") {
+            Toggle("Suggest answers when a question matches your documents", isOn: $model.settings.docsAutoSuggest)
+            HStack {
+                Slider(value: $model.settings.docsThreshold, in: SuggestGuard.thresholdRange, step: 0.05) {
+                    Text("Match needed")
+                } minimumValueLabel: {
+                    Text("More often")
+                } maximumValueLabel: {
+                    Text("Only close matches")
+                }
+                Text(verbatim: String(Int((model.settings.docsThreshold * 100).rounded())) + "%")
+                    .monospacedDigit()
+                    .frame(width: 40, alignment: .trailing)
+            }
+            Text("A question in the captions goes to the model only when the best passages hold enough of its key words (rare words count more). Lower it for more suggestions, raise it for fewer. Answer from Docs on a caption line, and questions typed in the Docs Q&A window, are always answered.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text("Answers use the same model as replies; the question and the best passages are sent to it. The documents themselves are added in the Docs Q&A window (Window → Docs Q&A, ⌘4).")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// The day's segments by name, taken in turn by New Segment.
 private struct AgendaSection: View {
     @Environment(AppModel.self) private var model
@@ -440,7 +471,7 @@ private struct AppearanceTab: View {
                     .foregroundStyle(.secondary)
             }
             Section("Screen sharing") {
-                Toggle("Hide the Reply, Script and Summary windows when the screen is shared, recorded or captured", isOn: $model.settings.hideFromCapture)
+                Toggle("Hide the Reply, Script, Summary and Docs Q&A windows when the screen is shared, recorded or captured", isOn: $model.settings.hideFromCapture)
                 Text("The others in the meeting don't see what you are about to say. The captions window stays visible. On macOS 15 and later, apps that capture the screen with Apple's newer ScreenCaptureKit (as many recent meeting and recording apps do) may still show these windows: check with a test share before relying on it.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

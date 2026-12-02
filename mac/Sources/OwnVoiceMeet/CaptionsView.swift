@@ -34,7 +34,15 @@ struct CaptionsView: View {
                         ForEach(model.book.lines) { line in
                             CaptionRow(line: line, fontSize: model.settings.fontSize, style: style, speaker: model.speakerName(line.speaker), translationOnly: model.settings.translationOnly)
                                 .id(line.id)
-                                .contextMenu { SpeakerChoices(selected: line.speaker) { model.assignSpeaker($0, to: line.id) } }
+                                .contextMenu {
+                                    // Works whether or not answers are suggested on their own.
+                                    Button("Answer from Docs", systemImage: "books.vertical") {
+                                        model.answerFromDocs(line: line.id)
+                                        openWindow(id: "docs")
+                                    }
+                                    Divider()
+                                    SpeakerChoices(selected: line.speaker) { model.assignSpeaker($0, to: line.id) }
+                                }
                         }
                     }
                     .padding(16)
@@ -103,6 +111,9 @@ struct CaptionsView: View {
                 Button("Summary", systemImage: "list.bullet.rectangle") { openWindow(id: "summary") }
                     .labelStyle(.iconOnly)
                     .help("Summary")
+                Button("Docs Q&A", systemImage: "books.vertical") { openWindow(id: "docs") }
+                    .labelStyle(.iconOnly)
+                    .help("Docs Q&A: suggested answers from your own documents")
                 SettingsLink {
                     Image(systemName: "gearshape")
                 }
