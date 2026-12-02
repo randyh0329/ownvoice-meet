@@ -121,6 +121,10 @@ final class DocsSearchTests: XCTestCase {
         XCTAssertEqual(DocTokens.terms("Can you walk me through the recording?"), ["record"])
         XCTAssertEqual(DocTokens.terms("Recorded records, recording"), ["record", "record", "record"])
         XCTAssertEqual(DocTokens.terms("What's the price of 5 policies?"), ["pric", "5", "policy"])
+        XCTAssertEqual(DocTokens.terms("cancelled canceled cancel"), ["cancel", "cancel", "cancel"])
+        XCTAssertEqual(DocTokens.stem("stopped"), "stop")
+        XCTAssertEqual(DocTokens.stem("running"), "run")
+        XCTAssertEqual(DocTokens.stem("called"), DocTokens.stem("call"))
     }
 
     func testChineseBecomesCharacterPairsBrokenAtParticles() {
@@ -163,8 +167,34 @@ final class DocsSearchTests: XCTestCase {
         XCTAssertEqual(index.search("Where is customer data stored?").first?.passage.label, "pricing.md — Security › Data storage")
     }
 
+    func testSpokenQuestionsTheDocumentsAnswerPass() {
+        // As people ask in a meeting: long, with filler and words the documents do not have.
+        let spoken: [(String, [String]?, Int?)] = [
+            ("So I was reading through your website the other day and I was wondering, how does the refund work if we're on the annual plan and want to cancel halfway through?", ["Pricing", "Refunds"], nil),
+            ("Okay, great, thanks for that. Um, can you tell me a bit more about what the enterprise package includes, like single sign-on and that kind of thing?", ["Pricing", "Plans", "Enterprise"], nil),
+            ("And where exactly is our customer data stored, is it in Europe or the US?", ["Security", "Data storage"], nil),
+            ("Sorry, quick question, how long does the battery actually last on a full charge?", nil, 2),
+            ("Do you guys do backups, and how often do they run?", ["Security", "Data storage"], nil),
+            ("Tell me about your enterprise offering.", ["Pricing", "Plans", "Enterprise"], nil),
+            ("請問一下，如果我們買了年繳方案，中途想取消的話可以退款嗎？", ["公司簡介", "退款政策"], nil),
+            ("客戶資料是放在哪個國家？有加密嗎？", ["公司簡介", "資料安全"], nil),
+        ]
+        for (q, headings, page) in spoken {
+            let hits = index.search(q)
+            XCTAssertGreaterThanOrEqual(DocIndex.relevance(hits), SuggestGuard.defaultThreshold, q)
+            if let headings { XCTAssertEqual(hits.first?.passage.chunk.headings, headings, q) }
+            if let page { XCTAssertEqual(hits.first?.passage.chunk.page, page, q) }
+        }
+    }
+
     func testUnrelatedQuestionsStayBelowTheThreshold() {
-        for q in ["What do you think about the weather this weekend?", "What is your favorite movie?", "Do you have any plans for the holiday?", "你們週末有什麼計畫嗎？", "How long have you been working on this project?"] {
+        let offTopic = [
+            "What do you think about the weather this weekend?", "What is your favorite movie?", "你們週末有什麼計畫嗎？",
+            "Can you tell me a little bit about yourself and your background?", "What time is it over there?",
+            "So how did you two meet, and what made you start the company together?",
+            "How was your trip to Frankfurt last month?", "Did you see the game last night?",
+        ]
+        for q in offTopic {
             XCTAssertLessThan(DocIndex.relevance(index.search(q)), SuggestGuard.defaultThreshold, q)
         }
         XCTAssertTrue(index.search("Can you tell me more?").isEmpty)
@@ -235,6 +265,17 @@ final class QuestionDetectionTests: XCTestCase {
         XCTAssertEqual(asked?.context, ["We just moved offices."])
     }
 
+    func testLinesWithoutASpeakerAreHeardToo() {
+        // Most lines have no speaker (none set, or voices not told apart): they still count.
+        var window = QuestionWindow()
+        let t = Date()
+        XCTAssertNil(window.add("We rolled out the new pricing.", speaker: nil, at: t))
+        let asked = window.add("How does that affect annual plans?", speaker: nil, at: t.addingTimeInterval(2))
+        XCTAssertEqual(asked?.question, "How does that affect annual plans?")
+        XCTAssertEqual(asked?.context, ["We rolled out the new pricing."])
+        XCTAssertEqual(window.add("Tell me about the refund policy.", speaker: 4, at: t.addingTimeInterval(3))?.kind, .request)
+    }
+
     func testTheWindowKeepsOnlyTheSameSpeakersRecentLines() {
         var window = QuestionWindow(span: 45, maxLines: 3)
         let t = Date()
@@ -254,21 +295,37 @@ final class QuestionDetectionTests: XCTestCase {
 }
 
 final class SuggestGuardTests: XCTestCase {
-    func testThresholdCooldownAndRepeats() {
-        var guardrail = SuggestGuard(threshold: 0.5, cooldown: 15, similarity: 0.6, repeatSpan: 180, samePassageSpan: 60)
+    func testCooldownAndRepeats() {
+        var guardrail = SuggestGuard(cooldown: 15, similarity: 0.6, repeatSpan: 180, samePassageSpan: 60)
         let t = Date()
         let refund: Set<String> = ["refund", "policy", "annual"]
-        XCTAssertEqual(guardrail.check(terms: [], relevance: 1, topPassage: "p#1", now: t), .noTerms)
-        XCTAssertEqual(guardrail.check(terms: refund, relevance: 0.3, topPassage: "p#1", now: t), .belowThreshold)
-        XCTAssertEqual(guardrail.check(terms: refund, relevance: 0.8, topPassage: "p#1", now: t), .answer)
+        XCTAssertEqual(guardrail.check(terms: [], topPassage: "p#1", now: t), .noTerms)
+        XCTAssertEqual(guardrail.check(terms: refund, topPassage: "p#1", now: t), .answer)
         guardrail.answered(terms: refund, topPassage: "p#1", at: t)
-        XCTAssertEqual(guardrail.check(terms: ["sso"], relevance: 0.9, topPassage: "p#2", now: t.addingTimeInterval(5)), .coolingDown)
-        XCTAssertEqual(guardrail.check(terms: ["refund", "policy"], relevance: 0.9, topPassage: "p#3", now: t.addingTimeInterval(30)), .repeated)
-        XCTAssertEqual(guardrail.check(terms: ["cancel"], relevance: 0.9, topPassage: "p#1", now: t.addingTimeInterval(30)), .repeated)
-        XCTAssertEqual(guardrail.check(terms: ["cancel"], relevance: 0.9, topPassage: "p#1", now: t.addingTimeInterval(90)), .answer)
-        XCTAssertEqual(guardrail.check(terms: refund, relevance: 0.9, topPassage: "p#1", now: t.addingTimeInterval(200)), .answer)
+        XCTAssertEqual(guardrail.check(terms: ["sso"], topPassage: "p#2", now: t.addingTimeInterval(5)), .coolingDown)
+        XCTAssertEqual(guardrail.check(terms: ["refund", "policy"], topPassage: "p#3", now: t.addingTimeInterval(30)), .repeated)
+        XCTAssertEqual(guardrail.check(terms: ["cancel"], topPassage: "p#1", now: t.addingTimeInterval(30)), .repeated)
+        XCTAssertEqual(guardrail.check(terms: ["cancel"], topPassage: "p#1", now: t.addingTimeInterval(90)), .answer)
+        // A general question (no passage) is held back only by its words.
+        XCTAssertEqual(guardrail.check(terms: ["holiday"], topPassage: nil, now: t.addingTimeInterval(30)), .answer)
+        XCTAssertEqual(guardrail.check(terms: refund, topPassage: "p#1", now: t.addingTimeInterval(200)), .answer)
         guardrail.reset()
-        XCTAssertEqual(guardrail.check(terms: refund, relevance: 0.9, topPassage: "p#1", now: t.addingTimeInterval(1)), .answer)
+        XCTAssertEqual(guardrail.check(terms: refund, topPassage: "p#1", now: t.addingTimeInterval(1)), .answer)
+    }
+
+    func testEveryAnsweredQuestionGetsARoute() {
+        let threshold = SuggestGuard.defaultThreshold
+        XCTAssertEqual(DocsRoute.choose(relevance: 0.8, threshold: threshold, hasDocuments: true, suggestGeneral: true), .documents)
+        XCTAssertEqual(DocsRoute.choose(relevance: 0.8, threshold: threshold, hasDocuments: true, suggestGeneral: false), .documents)
+        XCTAssertEqual(DocsRoute.choose(relevance: 0.2, threshold: threshold, hasDocuments: true, suggestGeneral: true), .general)
+        XCTAssertEqual(DocsRoute.choose(relevance: 0.2, threshold: threshold, hasDocuments: true, suggestGeneral: false), .heardOnly)
+        XCTAssertEqual(DocsRoute.choose(relevance: 0, threshold: threshold, hasDocuments: false, suggestGeneral: true), .general)
+        XCTAssertEqual(DocsRoute.choose(relevance: 0, threshold: threshold, hasDocuments: false, suggestGeneral: false), .heardOnly)
+        // Asked by hand: any passage to look at is looked at.
+        XCTAssertEqual(DocsRoute.chooseAsked(hasHits: true, suggestGeneral: false), .documents)
+        XCTAssertEqual(DocsRoute.chooseAsked(hasHits: true, suggestGeneral: true), .documents)
+        XCTAssertEqual(DocsRoute.chooseAsked(hasHits: false, suggestGeneral: true), .general)
+        XCTAssertEqual(DocsRoute.chooseAsked(hasHits: false, suggestGeneral: false), .heardOnly)
     }
 }
 
@@ -290,6 +347,31 @@ final class DocsPromptTests: XCTestCase {
         XCTAssertFalse(ja.contains("繁體中文"))
         XCTAssertFalse(ja.contains("Taiwanese"))
         XCTAssertTrue(DocsPrompt.system(speak: "zh-TW").contains("Leave ZH empty"))
+    }
+
+    func testTheGeneralPromptSuggestsWithoutInventing() {
+        let en = DocsPrompt.generalSystem(speak: "en")
+        XCTAssertTrue(en.contains("do not cover this question"))
+        XCTAssertTrue(en.contains("Do not invent specific facts"))
+        XCTAssertTrue(en.contains("[our launch date]"))
+        XCTAssertTrue(en.contains("Write the answer in English"))
+        XCTAssertTrue(en.contains("Traditional Chinese as used in Taiwan (繁體中文)"))
+        XCTAssertTrue(en.contains("COVERED: no") && en.contains("SOURCES: none"))
+        let ko = DocsPrompt.generalSystem(speak: "ko", variant: .simplified)
+        XCTAssertTrue(ko.contains("Write the answer in Korean"))
+        XCTAssertTrue(ko.contains("简体中文"))
+        XCTAssertFalse(ko.contains("繁體中文"))
+        XCTAssertTrue(DocsPrompt.generalSystem(speak: "zh").contains("Leave ZH empty"))
+        let user = DocsPrompt.generalUser(question: "Where do you see the company in five years?", context: ["We just raised a round."])
+        XCTAssertTrue(user.contains("Where do you see the company in five years?"))
+        XCTAssertTrue(user.contains("We just raised a round."))
+        XCTAssertFalse(user.contains("Excerpts"))
+        XCTAssertTrue(DocsPrompt.generalUser(question: "Q", context: []).contains("(none)"))
+        // Its answer reads like any other.
+        let a = DocsAnswer.parse("COVERED: no\nANSWER:\n- We plan to grow in [region].\nZH:\n我們打算在[地區]成長。\nSOURCES: none")
+        XCTAssertEqual(a.coverage, .no)
+        XCTAssertEqual(a.answer, "- We plan to grow in [region].")
+        XCTAssertEqual(a.sources, [])
     }
 
     func testTheRequestNumbersAndLabelsTheExcerpts() {

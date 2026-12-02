@@ -151,6 +151,16 @@ enum SummaryModelChoice: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// How the Docs Q&A model menu names it: its Automatic is not the summaries' one.
+    var docsLabel: String {
+        self == .auto ? String(localized: "Automatic (Gemini 3.5 Flash-Lite with a Gemini key, else the reply model)") : label
+    }
+
+    /// A short name for the Docs Q&A window's bar.
+    var docsShortName: String {
+        self == .auto ? String(localized: "Automatic") : (spec?.name ?? rawValue)
+    }
+
     var label: String {
         switch self {
         case .auto: String(localized: "Same as replies (the text model in use)")
@@ -386,8 +396,16 @@ struct AppSettings: Codable, Equatable {
     /// A question in the captions that the documents answer gets a suggested answer on its own
     /// (Pause in the Docs Q&A window). Answer from Docs works either way.
     var docsAutoSuggest = true
-    /// How well the documents must match a question before it goes to the model (SuggestGuard).
-    var docsThreshold = SuggestGuard.defaultThreshold
+    /// How well the documents must match a question to be answered from them (DocsRoute). Its
+    /// own key since the match is measured differently: a value saved by the first build of Docs
+    /// Q&A (docsThreshold) does not carry over.
+    var docsMatchNeeded = SuggestGuard.defaultThreshold
+    /// A question the documents do not match well enough gets a general suggestion, marked as
+    /// not from the documents (else it is only noted as heard).
+    var docsGeneralAnswers = true
+    /// The model for Docs Q&A; Automatic is Gemini 3.5 Flash-Lite with a Gemini key, else the
+    /// reply model (makeDocsModel).
+    var docsModel: SummaryModelChoice = .auto
     var docsOpacity = 1.0
     var docsFontSize = 20.0
 
@@ -461,7 +479,9 @@ struct AppSettings: Codable, Equatable {
         checkUpdatesAtLaunch = (try? c.decodeIfPresent(Bool.self, forKey: .checkUpdatesAtLaunch)) ?? d.checkUpdatesAtLaunch
         // MARK: Docs Q&A
         docsAutoSuggest = (try? c.decodeIfPresent(Bool.self, forKey: .docsAutoSuggest)) ?? d.docsAutoSuggest
-        docsThreshold = Self.clampedThreshold((try? c.decodeIfPresent(Double.self, forKey: .docsThreshold)) ?? d.docsThreshold)
+        docsMatchNeeded = Self.clampedThreshold((try? c.decodeIfPresent(Double.self, forKey: .docsMatchNeeded)) ?? d.docsMatchNeeded)
+        docsGeneralAnswers = (try? c.decodeIfPresent(Bool.self, forKey: .docsGeneralAnswers)) ?? d.docsGeneralAnswers
+        docsModel = (try? c.decodeIfPresent(SummaryModelChoice.self, forKey: .docsModel)) ?? d.docsModel
         docsOpacity = WindowLook.clampOpacity((try? c.decodeIfPresent(Double.self, forKey: .docsOpacity)) ?? d.docsOpacity)
         docsFontSize = (try? c.decodeIfPresent(Double.self, forKey: .docsFontSize)) ?? fontSize
     }

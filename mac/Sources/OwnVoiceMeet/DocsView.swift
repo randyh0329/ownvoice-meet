@@ -1,9 +1,11 @@
-// The Docs Q&A window: answers from the user's own documents to questions asked in the meeting.
-// The newest answer on top in large text (what to say, its Chinese gist, the passages it came
-// from), this session's earlier ones under it, and a field to type a question. Its bar pauses the
-// automatic suggestions and manages the documents (add, turn on or off, remove; files can also be
-// dropped on the window). Like Reply, Script and Summary it has its own text size and background,
-// and is kept out of screen sharing if asked.
+// The Docs Q&A window: suggested answers to questions asked in the meeting, from the user's own
+// documents when they cover them. The newest answer on top in large text (what to say, its
+// Chinese gist, the passages it came from, or a note that it is not from the documents), this
+// session's earlier ones under it, and a field to type a question. Its bar pauses the automatic
+// suggestions, chooses the model and manages the documents (add, turn on or off, remove; files
+// can also be dropped on the window); under it, the last question heard and what came of it.
+// Like Reply, Script and Summary it has its own text size and background, and is kept out of
+// screen sharing if asked.
 
 import AppKit
 import OwnVoiceCore
@@ -24,7 +26,7 @@ struct DocsView: View {
                     model.settings.docsAutoSuggest.toggle()
                 }
                 .help(auto
-                    ? LocalizedStringKey("Suggesting answers when a question matches your documents. Click to pause; Answer from Docs on a caption line still works.")
+                    ? LocalizedStringKey("Suggesting answers to questions heard in the captions. Click to pause; Answer from Docs on a caption line still works.")
                     : LocalizedStringKey("Paused: questions in the captions are not answered on their own. Click to resume."))
                 Button {
                     library.managing = true
@@ -35,6 +37,7 @@ struct DocsView: View {
                 .popover(isPresented: $library.managing, arrowEdge: .bottom) {
                     DocsManager().environment(model)
                 }
+                DocsModelMenu()
                 if qa.working || library.reading > 0 { ProgressView().controlSize(.small) }
                 Spacer()
                 if !qa.cards.isEmpty {
@@ -43,6 +46,9 @@ struct DocsView: View {
                         .help("Clear this session's answers")
                 }
                 LookControls(size: $model.settings.docsFontSize, opacity: $model.settings.docsOpacity)
+            }
+            if let heard = qa.lastHeard {
+                HeardLine(heard: heard)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -102,7 +108,7 @@ struct DocsView: View {
     @ViewBuilder
     private func placeholder(_ style: CaptionStyle) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("When someone asks about something in your documents, a suggested answer appears here, in large text, with the passages it came from. Right-click a caption line and choose Answer from Docs to ask about any line, or type a question below.")
+            Text("When someone asks a question, a suggested answer appears here in large text: from your documents, with the passages it came from, when they cover it. Right-click a caption line and choose Answer from Docs to ask about any line, or type a question below.")
                 .font(style.font(size: 14))
                 .foregroundStyle(style.partial)
             if model.docs.files.isEmpty {
@@ -123,9 +129,33 @@ private struct DocsCardView: View {
     let prominent: Bool
 
     var body: some View {
+        if card.heardOnly { heardOnly } else { full }
+    }
+
+    /// A question only noted: the question and why it was not answered.
+    private var heardOnly: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "ear")
+                Text(verbatim: card.question)
+                    .lineLimit(2)
+                    .textSelection(.enabled)
+                Spacer()
+                Text(card.asked, style: .time)
+            }
+            Text(verbatim: card.note)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Color.secondary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var full: some View {
         let style = CaptionStyle.of(model.settings)
         let size = model.settings.docsFontSize
-        VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: card.automatic ? "ear" : "hand.point.up.left")
                     .foregroundStyle(.secondary)
@@ -144,6 +174,12 @@ private struct DocsCardView: View {
                     .font(.callout)
                     .foregroundStyle(card.failed ? Color.red : Color.secondary)
             } else {
+                if card.general {
+                    Label("Not from your documents", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help("A general suggestion: your documents don't cover this question. Check it and fill in anything in square brackets before you say it.")
+                }
                 if let coverage = coverageNote {
                     Label(coverage, systemImage: "exclamationmark.triangle")
                         .font(.caption)
@@ -182,7 +218,7 @@ private struct DocsCardView: View {
     }
 
     private var coverageNote: String? {
-        guard !card.working else { return nil }
+        guard !card.working, !card.general else { return nil }
         switch card.answer.coverage {
         case .no?: return String(localized: "Your documents don't cover this.")
         case .partly?: return String(localized: "Your documents cover this only in part.")
@@ -237,6 +273,64 @@ private struct DocsCardView: View {
     }
 }
 
+/// The model for Docs Q&A, chosen from the window's bar (the same setting as in Settings).
+private struct DocsModelMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Menu {
+            Picker("Model", selection: $model.settings.docsModel) {
+                ForEach(SummaryModelChoice.allCases) { choice in
+                    Text(verbatim: choice.docsLabel).tag(choice)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Label(model.settings.docsModel.docsShortName, systemImage: "cpu")
+        }
+        .fixedSize()
+        .help("The model that answers questions in Docs Q&A")
+    }
+}
+
+/// The last question heard in the captions and what came of it, so it is plain that questions
+/// are being heard even when none is answered.
+private struct HeardLine: View {
+    let heard: DocsHeard
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "ear")
+            Text(verbatim: "“" + heard.question + "”")
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Text(verbatim: "·")
+            Text(verbatim: outcome)
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .help("The last question heard in the captions, and what came of it")
+    }
+
+    private var outcome: String {
+        switch heard.outcome {
+        case .fromDocuments: String(localized: "Answered from your documents")
+        case .general: String(localized: "Answered without your documents")
+        case .notSent(let why): String(localized: "Not answered: \(why)")
+        case .waiting: String(localized: "Waiting: another answer is still coming")
+        case .repeated: String(localized: "Skipped: asked again")
+        case .tooSoon: String(localized: "Skipped: too soon after the last answer")
+        case .paused: String(localized: "Paused")
+        case .nothingToAnswer: String(localized: "Skipped: nothing to answer about")
+        case .demoOnly: String(localized: "Heard (the demo answers only its sample questions)")
+        }
+    }
+}
+
 /// Manage Docs: the documents, each with its kind, its number of passages, a switch and Remove.
 private struct DocsManager: View {
     @Environment(AppModel.self) private var model
@@ -282,7 +376,7 @@ private struct DocsManager: View {
             }
             Divider()
             HStack(alignment: .top) {
-                Text("Only Markdown and PDF. The text is kept on this Mac, so the originals can move. When a question is answered, it and the matching passages go to the text model chosen under Translation.")
+                Text("Only Markdown and PDF. The text is kept on this Mac, so the originals can move. When a question is answered from them, it and the matching passages go to the Docs Q&A model.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -358,30 +358,35 @@ private struct MicrophoneRows: View {
     }
 }
 
-/// Docs Q&A: whether answers are suggested on their own, and how well the documents must match.
+/// Docs Q&A: whether questions are answered on their own, how well the documents must match for
+/// an answer from them, whether others get a general suggestion, and the model.
 private struct DocsSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         @Bindable var model = model
         Section("Docs Q&A") {
-            Toggle("Suggest answers when a question matches your documents", isOn: $model.settings.docsAutoSuggest)
+            Toggle("Suggest answers to questions heard in the captions", isOn: $model.settings.docsAutoSuggest)
             HStack {
-                Slider(value: $model.settings.docsThreshold, in: SuggestGuard.thresholdRange, step: 0.05) {
+                Slider(value: $model.settings.docsMatchNeeded, in: SuggestGuard.thresholdRange, step: 0.05) {
                     Text("Match needed")
                 } minimumValueLabel: {
                     Text("More often")
                 } maximumValueLabel: {
                     Text("Only close matches")
                 }
-                Text(verbatim: String(Int((model.settings.docsThreshold * 100).rounded())) + "%")
+                Text(verbatim: String(Int((model.settings.docsMatchNeeded * 100).rounded())) + "%")
                     .monospacedDigit()
                     .frame(width: 40, alignment: .trailing)
             }
-            Text("A question in the captions goes to the model only when the best passages hold enough of its key words (rare words count more). Lower it for more suggestions, raise it for fewer. Answer from Docs on a caption line, and questions typed in the Docs Q&A window, are always answered.")
+            Toggle("Also suggest answers your documents don't cover", isOn: $model.settings.docsGeneralAnswers)
+            Text("A question is answered from your documents when the best passages hold enough of its distinctive words (rare words count more). Otherwise it gets a general suggestion, marked as not from your documents, that claims nothing specific about you; with that turned off, the question is only noted with how well the documents matched. Answer from Docs on a caption line, and questions typed in the Docs Q&A window, are always answered.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Text("Answers use the same model as replies; the question and the best passages are sent to it. The documents themselves are added in the Docs Q&A window (Window → Docs Q&A, ⌘4).")
+            Picker("Model", selection: $model.settings.docsModel) {
+                ForEach(SummaryModelChoice.allCases) { Text(verbatim: $0.docsLabel).tag($0) }
+            }
+            Text("The question and the lines before it go to this model, with the best passages for an answer from your documents and with your script for a general one. It can also be changed in the Docs Q&A window's bar. Documents are added in the Docs Q&A window (Window → Docs Q&A, ⌘4).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

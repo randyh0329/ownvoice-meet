@@ -87,6 +87,14 @@ func makeSummaryModel(_ choice: SummaryModelChoice, _ s: AppSettings) throws -> 
     return try makeModel(spec, s)
 }
 
+/// The model for Docs Q&A: one chosen in Settings, or (Automatic) Gemini 3.5 Flash-Lite when there
+/// is a Gemini key, fast and cheap enough to answer as the meeting goes, else the reply model.
+func makeDocsModel(_ s: AppSettings) throws -> TextModel {
+    if let spec = s.docsModel.spec { return try makeModel(spec, s) }
+    if Keychain.get("gemini") != nil { return try makeModel(.flashLite, s) }
+    return try makeTextModel(s)
+}
+
 /// The model for text jobs (replies, the summary, 補對照, and captions with a text model). Under 翻,
 /// a text model is itself; with Apple Translation or TranslateGemma (which only translate caption
 /// lines) it is the first model there is a key (or a ChatGPT sign-in) for, else Gemma 4 E4B in Ollama.

@@ -3,9 +3,10 @@
 // from (the Markdown heading path, or the PDF page). Each finished caption line is checked for a
 // question or a request ("Tell me about…", "Can you walk me through…"), together with the same
 // speaker's line before it; a question is looked up in the passages (BM25 over English words and
-// Chinese character pairs, with headings counting extra), and only a good enough match, not too
-// soon after the last one and not a repeat, goes to the text model. The model answers from the
-// passages alone, in a fixed format that is read here even while it is still streaming.
+// Chinese character pairs, with headings counting extra). A question not too soon after the last
+// one and not a repeat is answered: from the passages alone when they match it well enough,
+// otherwise (if the user wants) with a general suggestion marked as not from the documents. Both
+// answers come in one fixed format, read here even while it is still streaming.
 
 import Foundation
 
@@ -323,12 +324,21 @@ public enum DocTokens {
         } else if w.count > 3, w.hasSuffix("s"), !w.hasSuffix("ss"), !w.hasSuffix("us"), !w.hasSuffix("is") {
             w = String(w.dropLast())
         }
+        var cut = false
         if w.count > 5, w.hasSuffix("ing") {
             w = String(w.dropLast(3))
+            cut = true
         } else if w.count > 4, w.hasSuffix("ed"), !w.hasSuffix("eed") {
             w = String(w.dropLast(2))
+            cut = true
+        }
+        // "stopped", "running": the doubled consonant goes too (not s or z: "missed").
+        if cut, w.count > 2, let last = w.last, last == w.dropLast().last, !"aeiouslz".contains(last) {
+            w.removeLast()
         }
         if w.count > 3, w.hasSuffix("e") { w = String(w.dropLast()) }
+        // A final double l is one, so "cancelled" meets "cancel" and "called" meets "call".
+        if w.count > 3, w.hasSuffix("ll") { w.removeLast() }
         return w
     }
 
@@ -348,6 +358,9 @@ public enum DocTokens {
         "anything", "something", "everything", "s", "t", "re", "ve", "ll", "d", "m", "don", "doesn", "isn",
         "aren", "won", "didn", "can't", "one", "other", "out", "up", "now", "right", "sure", "else", "lot",
         "use", "take", "run", "hear", "love", "interested", "talking", "telling", "speak", "work", "happen",
+        "exactly", "basically", "stuff", "thanks", "thank", "great", "sorry", "able", "probably", "pretty",
+        "even", "still", "ever", "guess", "seem", "ask", "regarding", "currently", "kinda", "gonna", "wanna",
+        "time",
     ]
 
     /// Characters that end a run of Chinese: particles and pronouns, which belong to no term.
@@ -399,8 +412,7 @@ public struct DocHit: Equatable, Sendable {
     public let passage: DocPassage
     /// BM25 with headings counting extra: for ranking.
     public let score: Double
-    /// How much of the question the passage has, 0…1: the share of its terms found in the
-    /// passage (or its headings), rare terms counting more. For the threshold.
+    /// How much of the question the passage has, 0…1 (see DocIndex.search). For the threshold.
     public let coverage: Double
 }
 
@@ -463,18 +475,38 @@ public struct DocIndex: Sendable {
         return log(1 + (total - n + 0.5) / (n + 0.5))
     }
 
-    /// A term's weight in the coverage: a term no passage has weighs as much as the rarest, so the
-    /// question's own words never count against it more than the documents' rarest words would.
-    func coverageWeight(_ term: String) -> Double {
-        let n = Double(max(frequency[term] ?? 0, 1))
+    /// BM25's inverse document frequency of a term only one passage has: the rarest a word can be.
+    var rarestIDF: Double {
         let total = Double(passages.count)
-        return 1 + log(1 + (total - n + 0.5) / (n + 0.5))
+        return log(1 + (total - 0.5) / 1.5)
+    }
+
+    /// Every term weighs at least this share of the rarest term's weight, so a word that most
+    /// passages have (the document's own subject) still counts for something.
+    static let weightFloor = 0.25
+    /// What the question's words that no passage has cost, in rarest-term weights, growing with the
+    /// square root of their number: a long spoken question full of other words still matches.
+    static let unseenCost = 0.5
+
+    /// A term's weight in the coverage.
+    func coverageWeight(_ term: String) -> Double {
+        idf(term) + Self.weightFloor * rarestIDF
     }
 
     /// The passages that best answer `question`, best first. The lines said before it (`context`)
     /// help the ranking at half weight; the coverage is the question's own (the context's when the
     /// question has no terms of its own, as in "Tell me more about that").
+    ///
+    /// Coverage: the weight of the question's terms the passage has (in its text or headings),
+    /// over the weight of the question's terms that some passage has, plus a small cost for its
+    /// terms that no passage has. Rare terms weigh more (BM25's idf), so a passage that has the
+    /// question's distinctive words scores high even when the question also says much else, and
+    /// one common word shared by chance ("plans for the holiday") does not.
     public func search(_ question: String, context: [String] = [], limit: Int = 4) -> [DocHit] {
+        search(question, context: context, limit: limit, floor: Self.weightFloor, unseen: Self.unseenCost)
+    }
+
+    func search(_ question: String, context: [String], limit: Int, floor: Double, unseen: Double) -> [DocHit] {
         guard !passages.isEmpty else { return [] }
         let own = Set(DocTokens.terms(question))
         let around = Set(context.flatMap(DocTokens.terms)).subtracting(own)
@@ -483,8 +515,11 @@ public struct DocIndex: Sendable {
         for t in around { weights[t] = Self.contextWeight }
         guard !weights.isEmpty else { return [] }
         let covered = own.isEmpty ? around : own
-        let coverTotal = covered.reduce(0) { $0 + coverageWeight($1) }
         let idfs = weights.keys.reduce(into: [String: Double]()) { $0[$1] = idf($1) }
+        let rare = rarestIDF
+        let seen = covered.filter { frequency[$0] != nil }
+        let missing = Double(covered.count - seen.count)
+        let coverTotal = seen.reduce(0) { $0 + (idfs[$1] ?? 0) + floor * rare } + unseen * rare * missing.squareRoot()
         var hits: [DocHit] = []
         for i in passages.indices {
             var score = 0.0
@@ -500,10 +535,10 @@ public struct DocIndex: Sendable {
                 }
                 if inHead { s += idf * Self.headingBoost }
                 score += weight * s
-                if covered.contains(term) { found += coverageWeight(term) }
+                if covered.contains(term) { found += idf + floor * rare }
             }
             guard score > 0 else { continue }
-            hits.append(DocHit(passage: passages[i], score: score, coverage: coverTotal > 0 ? found / coverTotal : 0))
+            hits.append(DocHit(passage: passages[i], score: score, coverage: coverTotal > 0 ? min(1, found / coverTotal) : 0))
         }
         hits.sort { $0.score != $1.score ? $0.score > $1.score : $0.passage.key < $1.passage.key }
         return Array(hits.prefix(limit))
@@ -690,21 +725,18 @@ public struct QuestionWindow: Sendable {
 
 // MARK: - When to answer
 
-/// Decides whether a question found in the captions goes to the model: the documents must match
-/// it well enough, a while must have passed since the last suggestion, and it must not repeat one
-/// just answered (the same words again, or the same passage).
+/// Decides whether a question found in the captions is answered at all: a while must have passed
+/// since the last suggestion, and it must not repeat one just answered (the same words again, or
+/// the same passage). How it is answered is DocsRoute's choice.
 public struct SuggestGuard: Sendable {
     public enum Decision: Equatable, Sendable {
         case answer
-        /// Nothing in the question to look up.
+        /// Nothing in the question (or the lines before it) to answer about.
         case noTerms
-        case belowThreshold
         case coolingDown
         case repeated
     }
 
-    /// The least relevance (DocIndex.relevance) worth an answer.
-    public var threshold: Double
     /// Seconds after one suggestion before the next.
     public var cooldown: TimeInterval
     /// A question this much like one answered (shared terms) within `repeatSpan` is a repeat.
@@ -721,20 +753,19 @@ public struct SuggestGuard: Sendable {
 
     private var answered: [Answered] = []
 
-    public static let defaultThreshold = 0.55
+    /// The least relevance (DocIndex.relevance) for an answer from the documents.
+    public static let defaultThreshold = 0.45
     public static let thresholdRange: ClosedRange<Double> = 0.2...0.9
 
-    public init(threshold: Double = defaultThreshold, cooldown: TimeInterval = 15, similarity: Double = 0.6, repeatSpan: TimeInterval = 180, samePassageSpan: TimeInterval = 60) {
-        self.threshold = threshold
+    public init(cooldown: TimeInterval = 15, similarity: Double = 0.6, repeatSpan: TimeInterval = 180, samePassageSpan: TimeInterval = 60) {
         self.cooldown = cooldown
         self.similarity = similarity
         self.repeatSpan = repeatSpan
         self.samePassageSpan = samePassageSpan
     }
 
-    public func check(terms: Set<String>, relevance: Double, topPassage: String?, now: Date) -> Decision {
+    public func check(terms: Set<String>, topPassage: String?, now: Date) -> Decision {
         guard !terms.isEmpty else { return .noTerms }
-        guard relevance >= threshold else { return .belowThreshold }
         if let last = answered.last, now.timeIntervalSince(last.at) < cooldown { return .coolingDown }
         for a in answered {
             let age = now.timeIntervalSince(a.at)
@@ -757,6 +788,31 @@ public struct SuggestGuard: Sendable {
     static func jaccard(_ a: Set<String>, _ b: Set<String>) -> Double {
         let union = a.union(b).count
         return union == 0 ? 0 : Double(a.intersection(b).count) / Double(union)
+    }
+}
+
+/// How a question that is to be answered gets its answer.
+public enum DocsRoute: Equatable, Sendable {
+    /// From the documents, with the best passages (they match well enough).
+    case documents
+    /// A general suggestion, marked as not from the documents.
+    case general
+    /// Not sent anywhere: only shown as heard, with how well the documents matched.
+    case heardOnly
+
+    /// The documents when they match at least `threshold`; otherwise a general suggestion if the
+    /// user wants those, else nothing beyond noting the question.
+    public static func choose(relevance: Double, threshold: Double, hasDocuments: Bool, suggestGeneral: Bool) -> DocsRoute {
+        if hasDocuments, relevance >= threshold { return .documents }
+        return suggestGeneral ? .general : .heardOnly
+    }
+
+    /// For a question asked by hand ("Answer from Docs", or typed): the documents whenever any
+    /// passage shares a word with it (an answer that finds them silent is followed by a general
+    /// one, if wanted); a general suggestion when none does.
+    public static func chooseAsked(hasHits: Bool, suggestGeneral: Bool) -> DocsRoute {
+        if hasHits { return .documents }
+        return suggestGeneral ? .general : .heardOnly
     }
 }
 
@@ -791,6 +847,35 @@ ZH:
 (the Chinese gist)
 SOURCES: (the numbers of the excerpts used, such as 1, 3; or none)
 """, variant)
+    }
+
+    /// A general suggestion, for a question the documents do not answer: the same format, never
+    /// claiming anything specific about the participant, their work or their company.
+    public static func generalSystem(speak code: String, variant: ChineseVariant = .traditionalTaiwan) -> String {
+        let chinese = speaksChinese(code)
+        let lang = chinese ? "Traditional Chinese as used in Taiwan (繁體中文)" : Assistants.languageName(code)
+        let aid = chinese
+            ? "- Leave ZH empty: the answer is already in Chinese."
+            : "- Then give a brief reading aid in Traditional Chinese as used in Taiwan (繁體中文): one or two short lines with the gist, so the participant can check the meaning at a glance."
+        return Assistants.adapt("""
+You help a Taiwanese participant answer a question asked in a meeting or interview. Their reference documents do not cover this question, so suggest a general answer they could give. You get the question (speech-recognized, it may contain errors) and a little of the conversation before it; their prepared script may follow as context.
+- Keep it general and honest. Do not invent specific facts, numbers, dates, prices, names, or claims about the participant, their work, their product or their company. Where the answer needs such a detail, write a short placeholder in square brackets saying what to fill in, such as [our launch date].
+- Use the conversation and, if given, the prepared script for the topic, the terms and the participant's own wording.
+- Write the answer in \(lang), for the participant to say aloud: two to four short spoken bullet points, each starting with "- ", or a few short sentences (in English at most about 15 words each). Plain words that are easy to pronounce, natural meeting register, first person where it fits.
+\(aid)
+Reply in exactly this format, each label in English at the start of its own line:
+COVERED: no
+ANSWER:
+(what to say)
+ZH:
+(the Chinese gist)
+SOURCES: none
+""", variant)
+    }
+
+    public static func generalUser(question: String, context: [String]) -> String {
+        let ctx = context.isEmpty ? "(none)" : context.joined(separator: "\n")
+        return "Question (speech-recognized, may have errors):\n\(question)\n\nConversation just before (for context):\n\(ctx)"
     }
 
     public static func user(question: String, context: [String], passages: [DocPassage]) -> String {
