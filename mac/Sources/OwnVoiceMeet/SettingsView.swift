@@ -88,6 +88,12 @@ private struct ListenTranslateTab: View {
                 Text(verbatim: model.settings.translate.detail)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                // Either way of using Live Translate (recognition, or following it) takes this model.
+                if model.settings.listen == .geminiLiveTranslate || model.settings.translate == .geminiLiveTranslate {
+                    Picker("Live Translate model", selection: $model.settings.liveTranslateModel) {
+                        ForEach(LiveTranslateModel.allCases) { Text(verbatim: $0.label).tag($0) }
+                    }
+                }
                 // Only recognition with gray text while someone speaks has a sentence to translate early.
                 if [ListenOption.appleSpeech, .geminiLive, .openaiLive].contains(model.settings.listen) {
                     Toggle("Translate long sentences before they end", isOn: $model.settings.earlyTranslation)

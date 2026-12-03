@@ -4,6 +4,8 @@ OwnVoice Meet 每一版改了什麼，寫給使用者看。格式參考 [Keep a 
 
 ## [Unreleased]
 
+- Live Translate（「聽」和「翻」兩種用法）改用 Gemini 4 Live Translate（gemini-4-live-translate）：價格和 3.5 一樣，第一句譯文從 3 秒以上縮短到 2 秒以內；繁體中文目標語言改成 zh-Hant（Gemini 4 的語言表沒有 zh-TW）。
+
 - 「翻」新增「Apple 翻譯（Mac 裝置上，免費）」：用 macOS 內建的翻譯（需要 macOS 26 以上），免費、不需要 key、文字不送出去，每句幾乎立刻出中文，目標是中文（台灣）。比較舊的 macOS 會直接說明要更新，不會只顯示「沒有回應」；萬一翻譯卡住，20 秒後會重新啟動，不會讓之後的句子都停住。要先在「系統設定 → 一般 → 語言與地區 → 翻譯語言」下載英文和中文語言包；設定裡有「檢查 Apple 翻譯」和直接打開那一頁的按鈕。它一句一句翻、不看前文和術語表；回覆和摘要自動改用你有 key 的模型（Haiku → Gemini Flash-Lite → OpenAI Luna → 本機 Gemma 4）。
 - 「翻」新增 Gemma 4 E4B 和 Gemma 4 12B：Google 的開放模型，透過 Ollama 在你的電腦上翻譯，免費、文字不送出去、不需要 key。設定裡按「檢查 Ollama」看有沒有裝好，「下載模型」一鍵下載（E4B 約 7 GB）。用的是 `gemma4:e4b` 這個名稱：以前只執行過 `ollama pull gemma4` 的話也要按一次下載，檔案大多已經在電腦上，很快。設定裡的 Ollama 下載連結也點得開了。小模型的台灣用語不如雲端模型，請先用錄音試。
 - 「翻」也可以選「Gemini 3.5 Live Translate（直接聽聲音翻譯）」：「聽」照樣用你選的辨識出原文，Live Translate 同時聽同一段聲音，把中文填到對應的句子下面。它只吃聲音，所以回覆視窗、即時摘要和 Windows 即時輔助字幕改用 Gemini 3.5 Flash-Lite（同一把 Gemini key）。連不上時字幕自動改用 Flash-Lite；連線中斷的期間也是，連回來再接著用 Live Translate。哪一句沒等到 Live Translate 的中文，也改由 Flash-Lite 翻，不會留空。

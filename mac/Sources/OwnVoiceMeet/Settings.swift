@@ -21,7 +21,7 @@ enum ListenOption: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .appleSpeech: String(localized: "Apple on-device recognition (free, stays on the Mac)")
         case .geminiLive: String(localized: "Gemini 3.5 Transcribe Live (about US$0.54 an hour)")
-        case .geminiLiveTranslate: String(localized: "Gemini 3.5 Live Translate: hears and translates in one (about US$2.2 an hour)")
+        case .geminiLiveTranslate: String(localized: "Gemini Live Translate: hears and translates in one (about US$2.2 an hour)")
         case .geminiTranscribe: String(localized: "Gemini 3.5 Transcribe, sentence by sentence (about US$0.30 an hour)")
         case .openaiLive: String(localized: "OpenAI gpt-live-transcribe (about US$1.02 an hour)")
         case .openaiMini: String(localized: "OpenAI gpt-4o-mini-transcribe, sentence by sentence (about US$0.18 an hour)")
@@ -35,7 +35,7 @@ enum ListenOption: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .appleSpeech: String(localized: "macOS's own SpeechAnalyzer: recognized on the Mac, with gray text while someone speaks. The first time, the language's model is downloaded. Needs the meeting language chosen.")
         case .geminiLive: String(localized: "Google's live transcription, steadier in a noisy room. Needs a Gemini API key (use the paid tier: free-tier data is used to improve Google's products).")
-        case .geminiLiveTranslate: String(localized: "Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. A preview model. Needs a Gemini API key.")
+        case .geminiLiveTranslate: String(localized: "Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key.")
         case .geminiTranscribe: String(localized: "Each sentence goes to Google once it ends: no gray text, half the price of Live. Needs a Gemini API key.")
         case .openaiLive: String(localized: "OpenAI's live transcription, gray text while someone speaks; only speech is sent. Needs an OpenAI API key.")
         case .openaiMini: String(localized: "Each sentence goes to OpenAI once it ends: the cheapest cloud option, no gray text. Needs an OpenAI API key.")
@@ -84,7 +84,7 @@ enum TranslateOption: String, CaseIterable, Codable, Identifiable {
         case .sol: String(localized: "OpenAI gpt-6.1-sol (about US$0.66 an hour)")
         case .geminiFlashLite: String(localized: "Gemini 3.5 Flash-Lite (about US$0.13 an hour)")
         case .geminiFlash: String(localized: "Gemini 3.8 Flash (about US$0.25 an hour, slow)")
-        case .geminiLiveTranslate: String(localized: "Gemini 3.5 Live Translate, follows the captions (about US$2.2 an hour)")
+        case .geminiLiveTranslate: String(localized: "Gemini Live Translate, follows the captions (about US$2.2 an hour)")
         case .gemma: String(localized: "Gemma 4 E4B (local Ollama, free)")
         case .gemma12: String(localized: "Gemma 4 12B (local Ollama, free, needs 16 GB)")
         case .qwen3: String(localized: "Qwen3 1.7B (local Ollama, free, smallest)")
@@ -103,7 +103,7 @@ enum TranslateOption: String, CaseIterable, Codable, Identifiable {
         case .sol: String(localized: "OpenAI's mid tier: stronger, about 20 times the price of luna. Needs an OpenAI API key.")
         case .geminiFlashLite: String(localized: "Uses the earlier lines and the glossary; shares the key with Gemini recognition.")
         case .geminiFlash: String(localized: "Google's newest Flash; 4–7 seconds a sentence (its thinking cannot be turned off), too slow for live captions. Needs a Gemini API key.")
-        case .geminiLiveTranslate: String(localized: "Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. A preview model. Needs a Gemini API key. Not used when recognition is Live Translate itself or record only.")
+        case .geminiLiveTranslate: String(localized: "Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key. Not used when recognition is Live Translate itself or record only.")
         case .gemma: String(localized: "Google's open model running on the Mac: free, text stays on the computer. Set it up with one click below (Gemma 4 on this Mac). A small model: wording is rougher than the cloud models.")
         case .gemma12: String(localized: "The larger Gemma 4: steadier translation, slower, and wants 16 GB of memory or more. Set it up below.")
         case .qwen3: String(localized: "Alibaba's small open model running on the Mac: the smallest download (about 1.4 GB) and quick, also does replies and summaries. Its translations are rougher than Gemma's: the meaning is mostly right, with an occasional slip. Set it up below.")
@@ -230,6 +230,31 @@ enum SaveMode: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// Which Live Translate model the recognizer and the follower use (Gemini 4 by default: faster to
+/// the first words, same price).
+enum LiveTranslateModel: String, CaseIterable, Codable, Identifiable {
+    case gemini4 = "gemini-4-live-translate"
+    case gemini35 = "gemini-3.5-live-translate-preview"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .gemini4: String(localized: "Gemini 4 Live Translate (faster; 70+ languages)")
+        case .gemini35: String(localized: "Gemini 3.5 Live Translate (previous, preview)")
+        }
+    }
+
+    /// The target language code it takes: Gemini 4 lists zh-Hant/zh-Hans; 3.5 took zh-TW.
+    func target(_ chinese: ChineseVariant) -> String {
+        switch (self, chinese) {
+        case (_, .simplified): "zh-Hans"
+        case (.gemini4, .traditionalTaiwan): "zh-Hant"
+        case (.gemini35, .traditionalTaiwan): "zh-TW"
+        }
+    }
+}
+
 /// The file the kept sound is written to.
 enum RecordingFormat: String, CaseIterable, Codable, Identifiable {
     /// AAC in an MP4 file: small, and plays on Windows, Android, in browsers and in VLC.
@@ -351,6 +376,7 @@ struct AppSettings: Codable, Equatable {
     var meetingSummaryModel: SummaryModelChoice = .auto
     var saveMode: SaveMode = .off
     var recordingFormat: RecordingFormat = .mp4
+    var liveTranslateModel: LiveTranslateModel = .gemini4
     /// Empty: Documents/OwnVoice Meet.
     var saveFolder = ""
     var localServerURL = "http://localhost:8000/v1"
@@ -443,6 +469,7 @@ struct AppSettings: Codable, Equatable {
         meetingSummaryModel = (try? c.decodeIfPresent(SummaryModelChoice.self, forKey: .meetingSummaryModel)) ?? d.meetingSummaryModel
         saveMode = (try? c.decodeIfPresent(SaveMode.self, forKey: .saveMode)) ?? d.saveMode
         recordingFormat = (try? c.decodeIfPresent(RecordingFormat.self, forKey: .recordingFormat)) ?? d.recordingFormat
+        liveTranslateModel = (try? c.decodeIfPresent(LiveTranslateModel.self, forKey: .liveTranslateModel)) ?? d.liveTranslateModel
         saveFolder = (try? c.decodeIfPresent(String.self, forKey: .saveFolder)) ?? d.saveFolder
         localServerURL = (try? c.decodeIfPresent(String.self, forKey: .localServerURL)) ?? d.localServerURL
         localServerModel = (try? c.decodeIfPresent(String.self, forKey: .localServerModel)) ?? d.localServerModel

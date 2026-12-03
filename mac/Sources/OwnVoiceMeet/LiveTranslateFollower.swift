@@ -1,4 +1,4 @@
-// Gemini 3.5 Live Translate chosen under Translation: the recognition chosen under Listen (Apple,
+// Gemini Live Translate (4, or 3.5) chosen under Translation: the recognition chosen under Listen (Apple,
 // Gemini Transcribe, OpenAI…) makes the caption lines, while a Live Translate socket hears the same
 // sound and its Chinese is paired onto those lines (Core's Interpreter, following). Lines it brings
 // no Chinese for, and every line while it is disconnected, go to the text model (Gemini 3.5
@@ -13,25 +13,19 @@ import OwnVoiceCore
 /// Live Translate's model, the language it translates into, and its socket setup, shared by the
 /// recognizer (hears and translates in one) and the follower.
 enum LiveTranslate {
-    static let model = "gemini-3.5-live-translate-preview"
-
-    /// Traditional Chinese as used in Taiwan, or Simplified.
-    static func target(_ chinese: ChineseVariant) -> String {
-        chinese == .traditionalTaiwan ? "zh-TW" : "zh-Hans"
-    }
 
     /// The server turned the key or the model down: trying again will not help.
     struct Refused: Error {}
 
     /// A socket set up for translation into `target`, once the server says setupComplete (10 s at most).
-    static func open(key: String, target: String, instruction: String) async throws -> URLSessionWebSocketTask {
+    static func open(key: String, model: LiveTranslateModel, target: String, instruction: String) async throws -> URLSessionWebSocketTask {
         var url = URLComponents(string: GeminiLive.endpoint)!
         url.queryItems = [URLQueryItem(name: "key", value: key)]
         let socket = URLSession.shared.webSocketTask(with: url.url!)
         socket.resume()
         let deadline = Date().addingTimeInterval(10)
         do {
-            try await socket.send(.string(GeminiLive.translateSetup(model: model, target: target, instruction: instruction)))
+            try await socket.send(.string(GeminiLive.translateSetup(model: model.rawValue, target: target, instruction: instruction)))
             while !GeminiLive.parseTranslate(try await socket.receive(before: deadline).data).contains(.setupComplete) {}
         } catch {
             // A bad key or model is refused at the handshake, or closes the socket during setup
@@ -51,7 +45,7 @@ enum LiveTranslate {
 /// The follower for Live Translate chosen under Translation, on the Gemini key.
 func makeFollower(_ s: AppSettings) throws -> LiveTranslateFollower {
     guard let key = Keychain.get("gemini") else { throw AppError(String(localized: "Add a Gemini API key in Settings first.")) }
-    return LiveTranslateFollower(key: key, chinese: s.chinese, glossary: s.glossary)
+    return LiveTranslateFollower(key: key, model: s.liveTranslateModel, chinese: s.chinese, glossary: s.glossary)
 }
 
 /// What following brings the app: a line's Chinese, a line left to the text model, a status, and
@@ -131,6 +125,7 @@ private final class Collected: InterpreterSink {
 /// Chinese after it is for what is being said then). Its state is touched only on `queue`.
 final class LiveTranslateFollower: @unchecked Sendable {
     private let key: String
+    private let model: LiveTranslateModel
     private let target: String
     private let instruction: String
     private let converter = BufferConverter(to: BufferConverter.pcm16k)
@@ -162,9 +157,10 @@ final class LiveTranslateFollower: @unchecked Sendable {
     /// …but only this long after the last sound (a quiet room is not billed for long).
     private static let silenceFor: TimeInterval = 5
 
-    init(key: String, chinese: ChineseVariant, glossary: String) {
+    init(key: String, model: LiveTranslateModel, chinese: ChineseVariant, glossary: String) {
         self.key = key
-        target = LiveTranslate.target(chinese)
+        self.model = model
+        target = model.target(chinese)
         instruction = Assistants.liveTranslateInstruction(glossary: glossary, variant: chinese)
     }
 
@@ -213,7 +209,7 @@ final class LiveTranslateFollower: @unchecked Sendable {
                 guard isRunning else { return }
             }
             do {
-                let socket = try await LiveTranslate.open(key: key, target: target, instruction: instruction)
+                let socket = try await LiveTranslate.open(key: key, model: model, target: target, instruction: instruction)
                 guard isRunning else {
                     socket.cancel()
                     return

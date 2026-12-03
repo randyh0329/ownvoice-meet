@@ -25,8 +25,8 @@ Actions keeps its files for 90 days; release files stay. The downloaded app is n
 ## What the native Mac app does
 
 - **Hears the meeting**: what the Mac plays (a Core Audio process tap; needs only System Audio Recording Only, no screen recording), or a microphone for a talk in the room.
-- **Listen (speech recognition)**: Apple on-device recognition (free, nothing uploaded), Gemini 3.5 Transcribe Live, Gemini 3.5 Live Translate (hears and translates in one), Gemini 3.5 Transcribe or OpenAI gpt-4o-mini-transcribe (sentence by sentence), OpenAI gpt-live-transcribe, your own Whisper server, **on this Mac with Parakeet + SenseVoice** (free, offline, about 910 MB of models; can detect Chinese and English sentence by sentence), or record only. The glossary's names and terms also help recognition.
-- **Translate**: Apple Translation (on-device, free), Claude Haiku / Sonnet 5.5, OpenAI gpt-6-luna / gpt-6.1-sol, Gemini 3.5 Flash-Lite / 3.8 Flash, or on the Mac **TranslateGemma 4B**, **Gemma 4 E4B**, Gemma 4 12B or **Qwen3 1.7B** (the smallest) (Ollama, free; pick one and set it up with one click in Settings), your own OpenAI-compatible server, a **ChatGPT plan** (sign in with ChatGPT, no API key), or **Gemini 3.5 Live Translate following the captions** of another recognizer. Long sentences start translating before they end.
+- **Listen (speech recognition)**: Apple on-device recognition (free, nothing uploaded), Gemini 3.5 Transcribe Live, Gemini 4 Live Translate (hears and translates in one), Gemini 3.5 Transcribe or OpenAI gpt-4o-mini-transcribe (sentence by sentence), OpenAI gpt-live-transcribe, your own Whisper server, **on this Mac with Parakeet + SenseVoice** (free, offline, about 910 MB of models; can detect Chinese and English sentence by sentence), or record only. The glossary's names and terms also help recognition.
+- **Translate**: Apple Translation (on-device, free), Claude Haiku / Sonnet 5.5, OpenAI gpt-6-luna / gpt-6.1-sol, Gemini 3.5 Flash-Lite / 3.8 Flash, or on the Mac **TranslateGemma 4B**, **Gemma 4 E4B**, Gemma 4 12B or **Qwen3 1.7B** (the smallest) (Ollama, free; pick one and set it up with one click in Settings), your own OpenAI-compatible server, a **ChatGPT plan** (sign in with ChatGPT, no API key), or **Gemini 4 Live Translate following the captions** of another recognizer. Long sentences start translating before they end.
 - **Which Chinese**: Traditional Chinese (Taiwan) or Simplified Chinese; the prompts, Apple Translation's target and the script of the captions all follow.
 - **Reply** (⌘1): type Chinese, get the words to read aloud in the language you speak (Settings → I speak), in large text.
 - **Script** (⌘2): a bilingual script with sections, cues, Q&A and copy blocks; Fill In Missing Halves adds the missing half of each line. Captions, replies and the summary all read it as context.
@@ -70,11 +70,11 @@ Replies, the summary and Fill In Missing Halves need a text model: the one chose
 | Listen | Gemini 3.5 Transcribe (sentence by sentence) | About US$0.30 an hour |
 | Listen | Gemini 3.5 Transcribe Live | About US$0.54 an hour |
 | Listen | OpenAI gpt-live-transcribe | About US$1.02 an hour |
-| Listen + translate | Gemini 3.5 Live Translate | About US$2.2 an hour |
+| Listen + translate | Gemini 4 Live Translate | About US$2.2 an hour |
 | Translate | Apple Translation, TranslateGemma 4B, Gemma 4 E4B / 12B, your own server | Free; text stays on your machines |
 | Translate | ChatGPT plan (gpt-6-luna) | Your ChatGPT plan's quota, no API cost |
 | Translate | Claude Haiku 5.5, OpenAI gpt-6-luna | About US$0.03 an hour |
-| Translate | Gemini 3.5 Live Translate following the captions | About US$2.2 an hour |
+| Translate | Gemini 4 Live Translate following the captions | About US$2.2 an hour |
 | Translate | Gemini 3.5 Flash-Lite | About US$0.13 an hour |
 | Translate | Gemini 3.8 Flash (slow) | About US$0.25 an hour |
 | Translate | Claude Sonnet 5.5, OpenAI gpt-6.1-sol | About US$0.66 an hour |

@@ -25,8 +25,8 @@ Actions 附的檔案保留 90 天，發布頁的檔案一直都在。下載的 a
 ## Mac 原生版做什麼
 
 - **聽會議的聲音**：直接聽 Mac 播放的聲音（Core Audio 的 process tap，只需要「僅限系統錄音」權限，不錄螢幕），或用麥克風聽實體會場。
-- **聽（語音辨識）**：Apple 裝置上辨識（免費、不上傳）、Gemini 3.5 Transcribe Live、Gemini 3.5 Live Translate（聽和翻一起做）、Gemini 3.5 Transcribe 或 OpenAI gpt-4o-mini-transcribe（一句一句）、OpenAI gpt-live-transcribe、你自己的 Whisper 伺服器、**在這台 Mac 上用 Parakeet＋SenseVoice**（免費、離線，模型約 910 MB；可以每句自動判斷中文或英文），或只錄音。術語表裡的人名和術語也會提示語音辨識。
-- **翻（翻譯）**：Apple 翻譯（裝置上，免費）、Claude Haiku／Sonnet 5.5、OpenAI gpt-6-luna／gpt-6.1-sol、Gemini 3.5 Flash-Lite／3.8 Flash，或在這台 Mac 上跑的 **TranslateGemma 4B**、**Gemma 4 E4B**、Gemma 4 12B、**Qwen3 1.7B**（最小）（Ollama，免費；設定裡選一個、按一下就裝好），也可以接你自己的 OpenAI 相容伺服器、用 **ChatGPT 方案**（用 ChatGPT 登入，不用 API key），或讓 **Gemini 3.5 Live Translate 跟著其他辨識的字幕翻**。長句子還沒講完就先開始翻。
+- **聽（語音辨識）**：Apple 裝置上辨識（免費、不上傳）、Gemini 3.5 Transcribe Live、Gemini 4 Live Translate（聽和翻一起做）、Gemini 3.5 Transcribe 或 OpenAI gpt-4o-mini-transcribe（一句一句）、OpenAI gpt-live-transcribe、你自己的 Whisper 伺服器、**在這台 Mac 上用 Parakeet＋SenseVoice**（免費、離線，模型約 910 MB；可以每句自動判斷中文或英文），或只錄音。術語表裡的人名和術語也會提示語音辨識。
+- **翻（翻譯）**：Apple 翻譯（裝置上，免費）、Claude Haiku／Sonnet 5.5、OpenAI gpt-6-luna／gpt-6.1-sol、Gemini 3.5 Flash-Lite／3.8 Flash，或在這台 Mac 上跑的 **TranslateGemma 4B**、**Gemma 4 E4B**、Gemma 4 12B、**Qwen3 1.7B**（最小）（Ollama，免費；設定裡選一個、按一下就裝好），也可以接你自己的 OpenAI 相容伺服器、用 **ChatGPT 方案**（用 ChatGPT 登入，不用 API key），或讓 **Gemini 4 Live Translate 跟著其他辨識的字幕翻**。長句子還沒講完就先開始翻。
 - **中文要哪一種**：繁體中文（台灣）或简体中文。提示詞、Apple 翻譯的目標語言和字幕的字都跟著換。
 - **回覆**（⌘1）：打中文，變成要唸的外語（設定裡選「我說的語言」），大字顯示。
 - **講稿**（⌘2）：中外對照講稿，分頁、提示、問答、複製區塊；「補對照」幫你補上缺的那一半。字幕翻譯、回覆和摘要都會參考講稿。
@@ -70,11 +70,11 @@ Actions 附的檔案保留 90 天，發布頁的檔案一直都在。下載的 a
 | 聽 | Gemini 3.5 Transcribe（一句一句） | 約每小時 US$0.30 |
 | 聽 | Gemini 3.5 Transcribe Live | 約每小時 US$0.54 |
 | 聽 | OpenAI gpt-live-transcribe | 約每小時 US$1.02 |
-| 聽＋翻 | Gemini 3.5 Live Translate | 約每小時 US$2.2 |
+| 聽＋翻 | Gemini 4 Live Translate | 約每小時 US$2.2 |
 | 翻 | Apple 翻譯、TranslateGemma 4B、Gemma 4 E4B／12B、你自己的伺服器 | 免費，文字不離開你的機器 |
 | 翻 | ChatGPT 方案（gpt-6-luna） | 用你的 ChatGPT 方案額度，不另外計費 |
 | 翻 | Claude Haiku 5.5、OpenAI gpt-6-luna | 約每小時 US$0.03 |
-| 翻 | Gemini 3.5 Live Translate 跟著字幕翻 | 約每小時 US$2.2 |
+| 翻 | Gemini 4 Live Translate 跟著字幕翻 | 約每小時 US$2.2 |
 | 翻 | Gemini 3.5 Flash-Lite | 約每小時 US$0.13 |
 | 翻 | Gemini 3.8 Flash（較慢） | 約每小時 US$0.25 |
 | 翻 | Claude Sonnet 5.5、OpenAI gpt-6.1-sol | 約每小時 US$0.66 |

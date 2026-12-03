@@ -612,6 +612,7 @@ final class OpenAILiveRecognizer: Recognizer {
 /// hand to the tasks that read the socket and tick the interpreter.
 final class GeminiLiveTranslateRecognizer: Recognizer, InterpreterSink, @unchecked Sendable {
     private let key: String
+    private let model: LiveTranslateModel
     private let target: String
     private let instruction: String
     private let converter = BufferConverter(to: BufferConverter.pcm16k)
@@ -626,9 +627,10 @@ final class GeminiLiveTranslateRecognizer: Recognizer, InterpreterSink, @uncheck
     private var ticker: Task<Void, Never>?
     private var onEvent: ((RecognitionEvent) -> Void)?
 
-    init(key: String, chinese: ChineseVariant, glossary: String) {
+    init(key: String, model: LiveTranslateModel, chinese: ChineseVariant, glossary: String) {
         self.key = key
-        target = LiveTranslate.target(chinese)
+        self.model = model
+        target = model.target(chinese)
         instruction = Assistants.liveTranslateInstruction(glossary: glossary, variant: chinese)
     }
 
@@ -647,7 +649,7 @@ final class GeminiLiveTranslateRecognizer: Recognizer, InterpreterSink, @uncheck
 
     private func open() async throws -> URLSessionWebSocketTask {
         do {
-            return try await LiveTranslate.open(key: key, target: target, instruction: instruction)
+            return try await LiveTranslate.open(key: key, model: model, target: target, instruction: instruction)
         } catch {
             throw AppError(String(localized: "Gemini did not answer the setup (check the key)."))
         }

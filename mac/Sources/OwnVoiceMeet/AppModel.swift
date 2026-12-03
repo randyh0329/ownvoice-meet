@@ -654,7 +654,7 @@ final class AppModel {
         switch s.listen {
         case .appleSpeech: return AppleSpeechRecognizer(language: s.meetingLanguage, terms: terms)
         case .geminiLive: return GeminiLiveRecognizer(key: try key("gemini", gemini), language: s.meetingLanguage, terms: terms)
-        case .geminiLiveTranslate: return GeminiLiveTranslateRecognizer(key: try key("gemini", gemini), chinese: s.chinese, glossary: s.glossary)
+        case .geminiLiveTranslate: return GeminiLiveTranslateRecognizer(key: try key("gemini", gemini), model: s.liveTranslateModel, chinese: s.chinese, glossary: s.glossary)
         case .geminiTranscribe: return SentenceRecognizer(service: .gemini(key: try key("gemini", gemini)), language: s.meetingLanguage, terms: terms)
         case .openaiLive: return OpenAILiveRecognizer(key: try key("openai", openAI), language: s.meetingLanguage, terms: terms)
         case .openaiMini: return SentenceRecognizer(service: .openAI(key: try key("openai", openAI)), language: s.meetingLanguage, terms: terms)
