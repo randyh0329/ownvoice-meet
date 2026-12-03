@@ -74,7 +74,6 @@
 "For a room with bad internet: the sound is kept in full on the Mac (turn on saving with the recording), nothing is recognized or translated." = "會場網路不穩時用：聲音完整存在 Mac 上，不辨識也不翻譯。";
 "French" = "法文";
 "Gemini 3.5 Flash-Lite (about US$0.13 an hour)" = "Gemini 3.5 Flash-Lite（約每小時 US$0.13）";
-"Gemini 3.5 Live Translate: hears and translates in one (about US$2.2 an hour)" = "Gemini 3.5 Live Translate：聽和翻一起做（約每小時 US$2.2）";
 "Gemini 3.5 Transcribe Live (about US$0.54 an hour)" = "Gemini 3.5 Transcribe Live（約每小時 US$0.54）";
 "Gemini 3.5 Transcribe, sentence by sentence (about US$0.30 an hour)" = "Gemini 3.5 Transcribe，一句一句（約每小時 US$0.30）";
 "Gemini 3.8 Flash (about US$0.25 an hour, slow)" = "Gemini 3.8 Flash（約每小時 US$0.25，較慢）";
@@ -86,7 +85,6 @@
 "Gemma 4 E4B: also replies and summaries, about 7 GB" = "Gemma 4 E4B：也能做回覆和摘要，約 7 GB";
 "German" = "德文";
 "Glossary" = "術語表";
-"Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. A preview model. Needs a Gemini API key." = "Google 的口譯模型直接聽語音、給出中文，字幕不經過翻譯模型。預覽版。需要 Gemini API 金鑰。";
 "Google's live transcription, steadier in a noisy room. Needs a Gemini API key (use the paid tier: free-tier data is used to improve Google's products)." = "Google 的即時轉錄，會場吵雜時比較穩。需要 Gemini API 金鑰（請用付費方案：免費方案的資料會被用來改進 Google 的產品）。";
 "Google's model made for translation (55 languages), smaller and faster than Gemma 4 E4B. Line by line, without the earlier lines or the glossary; replies and the summary use another model. Set it up below." = "Google 專門做翻譯的模型（55 種語言），比 Gemma 4 E4B 小也快。一句一句翻，不看前文和術語表；回覆和摘要會用別的模型。在下面設定。";
 "Google's newest Flash; 4–7 seconds a sentence (its thinking cannot be turned off), too slow for live captions. Needs a Gemini API key." = "Google 最新的 Flash；每句 4–7 秒（思考無法關閉），對即時字幕太慢。需要 Gemini API 金鑰。";
@@ -398,8 +396,6 @@
 "Translation Only: hide what was heard and show only the translations" = "只看翻譯：隱藏聽到的原文，只顯示翻譯";
 "Type a Reply" = "輸入回覆";
 "Type a reply: the Reply window, ready for typing" = "輸入回覆：叫出回覆視窗，可以直接打字";
-"Gemini 3.5 Live Translate, follows the captions (about US$2.2 an hour)" = "Gemini 3.5 Live Translate，跟著字幕翻（約每小時 US$2.2）";
-"Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. A preview model. Needs a Gemini API key. Not used when recognition is Live Translate itself or record only." = "Google 的口譯模型跟上面選的辨識聽同樣的聲音，邊聽邊給出那些字幕的中文。它漏掉的字幕、回覆和摘要用 Gemini 3.5 Flash-Lite。預覽版。需要 Gemini API 金鑰。辨識選 Live Translate 本身或只錄音時不會用到。";
 "Live Translate connection dropped; captions use the text model for now, trying again in %@ s…" = "Live Translate 連線中斷，字幕先用文字模型翻譯，%@ 秒後再試…";
 "Live Translate is connected again." = "Live Translate 已重新連上。";
 "Live Translate refused the connection (check the Gemini key); captions are translated by the text model." = "Live Translate 拒絕連線（請檢查 Gemini 金鑰），字幕改用文字模型翻譯。";
@@ -458,3 +454,10 @@
 "✓ Connected, but the server lists no models." = "✓ 已連線，但伺服器沒有列出任何模型。";
 "✓ Connected: %@ models" = "✓ 已連線：%@ 個模型";
 "✓ Connected: 1 model" = "✓ 已連線：1 個模型";
+"Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key." = "Google 的口譯模型直接聽語音、給出中文，字幕不經過翻譯模型。預設用 Gemini 4（可以在下面選模型）。需要 Gemini API 金鑰。";
+"Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key. Not used when recognition is Live Translate itself or record only." = "Google 的口譯模型跟上面選的辨識聽同樣的聲音，邊聽邊給出那些字幕的中文。它漏掉的字幕、回覆和摘要用 Gemini 3.5 Flash-Lite。預設用 Gemini 4（可以在下面選模型）。需要 Gemini API 金鑰。辨識選 Live Translate 本身或只錄音時不會用到。";
+"Gemini 3.5 Live Translate (previous, preview)" = "Gemini 3.5 Live Translate（前一版，預覽）";
+"Gemini 4 Live Translate (faster; 70+ languages)" = "Gemini 4 Live Translate（更快；70 多種語言）";
+"Gemini Live Translate, follows the captions (about US$2.2 an hour)" = "Gemini Live Translate，跟著字幕翻（約每小時 US$2.2）";
+"Gemini Live Translate: hears and translates in one (about US$2.2 an hour)" = "Gemini Live Translate：聽和翻一起做（約每小時 US$2.2）";
+"Live Translate model" = "Live Translate 模型";

@@ -5,7 +5,7 @@
 //   serverContent.interimInputTranscription.text  live hypothesis while someone talks (gray)
 //   serverContent.inputTranscription.text         finalized text at a pause (white, translated)
 // A session streams for up to 10 minutes, so it is replaced before that, at a pause when possible.
-// The same client runs Live Translate (gemini-3.5-live-translate-preview, per
+// The same client runs Live Translate (gemini-4-live-translate, per
 // ai.google.dev/gemini-api/docs/live-api/live-translate): setup adds
 // generationConfig.translationConfig { targetLanguageCode, echoTargetLanguage } with AUDIO out and
 // both transcriptions on; serverContent.inputTranscription is what was said and
@@ -57,9 +57,9 @@ pub struct Opts {
     pub translate: Option<Translate>,
 }
 
-/// Captions are for a Taiwanese reader: Traditional Chinese as used in Taiwan, stated explicitly
-/// (Google's table lists zh-Hant; zh-TW is the more specific BCP-47 tag for the same script).
-pub const TARGET_ZH_TW: &str = "zh-TW";
+/// Captions are for a Taiwanese reader: Traditional Chinese. Gemini 4 Live Translate's language
+/// table lists zh-Hant (not zh-TW, which Gemini 3.5 took); Taiwan wording comes from the instruction.
+pub const TARGET_ZH_TW: &str = "zh-Hant";
 
 pub struct Translate {
     /// BCP-47, e.g. zh-TW.
@@ -593,7 +593,7 @@ mod tests {
     fn translate_opts() -> Opts {
         Opts {
             catalog_id: "gemini-live-translate".into(),
-            model: "gemini-3.5-live-translate-preview".into(),
+            model: "gemini-4-live-translate".into(),
             language: String::new(),
             translate: Some(Translate { target: TARGET_ZH_TW.into(), instruction: crate::prompts::live_translate_instruction(&[]), following: None }),
         }
@@ -608,9 +608,9 @@ mod tests {
         assert!(t["setup"]["generationConfig"].get("translationConfig").is_none());
 
         let x = setup_message(&translate_opts());
-        assert_eq!(x["setup"]["model"], "models/gemini-3.5-live-translate-preview");
+        assert_eq!(x["setup"]["model"], "models/gemini-4-live-translate");
         assert_eq!(x["setup"]["generationConfig"]["responseModalities"], json!(["AUDIO"]));
-        assert_eq!(x["setup"]["generationConfig"]["translationConfig"]["targetLanguageCode"], "zh-TW");
+        assert_eq!(x["setup"]["generationConfig"]["translationConfig"]["targetLanguageCode"], "zh-Hant");
         assert_eq!(x["setup"]["generationConfig"]["translationConfig"]["echoTargetLanguage"], false);
         assert_eq!(x["setup"]["inputAudioTranscription"], json!({}));
         assert_eq!(x["setup"]["outputAudioTranscription"], json!({}));

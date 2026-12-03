@@ -145,12 +145,14 @@
 "French" = "French";
 "Gain" = "Gain";
 "Gemini 3.5 Flash-Lite (about US$0.13 an hour)" = "Gemini 3.5 Flash-Lite (about US$0.13 an hour)";
-"Gemini 3.5 Live Translate, follows the captions (about US$2.2 an hour)" = "Gemini 3.5 Live Translate, follows the captions (about US$2.2 an hour)";
-"Gemini 3.5 Live Translate: hears and translates in one (about US$2.2 an hour)" = "Gemini 3.5 Live Translate: hears and translates in one (about US$2.2 an hour)";
+"Gemini 3.5 Live Translate (previous, preview)" = "Gemini 3.5 Live Translate (previous, preview)";
 "Gemini 3.5 Transcribe Live (about US$0.54 an hour)" = "Gemini 3.5 Transcribe Live (about US$0.54 an hour)";
 "Gemini 3.5 Transcribe, sentence by sentence (about US$0.30 an hour)" = "Gemini 3.5 Transcribe, sentence by sentence (about US$0.30 an hour)";
 "Gemini 3.8 Flash (about US$0.25 an hour, slow)" = "Gemini 3.8 Flash (about US$0.25 an hour, slow)";
+"Gemini 4 Live Translate (faster; 70+ languages)" = "Gemini 4 Live Translate (faster; 70+ languages)";
 "Gemini API key" = "Gemini API key";
+"Gemini Live Translate, follows the captions (about US$2.2 an hour)" = "Gemini Live Translate, follows the captions (about US$2.2 an hour)";
+"Gemini Live Translate: hears and translates in one (about US$2.2 an hour)" = "Gemini Live Translate: hears and translates in one (about US$2.2 an hour)";
 "Gemini did not answer the setup (check the key)." = "Gemini did not answer the setup (check the key).";
 "Gemma 4 12B (local Ollama, free, needs 16 GB)" = "Gemma 4 12B (local Ollama, free, needs 16 GB)";
 "Gemma 4 12B: steadier, about 8 GB, wants 16 GB of memory" = "Gemma 4 12B: steadier, about 8 GB, wants 16 GB of memory";
@@ -158,8 +160,8 @@
 "Gemma 4 E4B: also replies and summaries, about 7 GB" = "Gemma 4 E4B: also replies and summaries, about 7 GB";
 "German" = "German";
 "Glossary" = "Glossary";
-"Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. A preview model. Needs a Gemini API key. Not used when recognition is Live Translate itself or record only." = "Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. A preview model. Needs a Gemini API key. Not used when recognition is Live Translate itself or record only.";
-"Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. A preview model. Needs a Gemini API key." = "Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. A preview model. Needs a Gemini API key.";
+"Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key. Not used when recognition is Live Translate itself or record only." = "Google's interpreter model hears the same sound as the recognition chosen above and gives the Chinese for its lines, as the speech goes. Lines it misses, replies and the summary use Gemini 3.5 Flash-Lite. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key. Not used when recognition is Live Translate itself or record only.";
+"Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key." = "Google's interpreter model hears the speech and gives the Chinese itself; the caption translation model is not used. Gemini 4 by default (the model can be chosen below). Needs a Gemini API key.";
 "Google's live transcription, steadier in a noisy room. Needs a Gemini API key (use the paid tier: free-tier data is used to improve Google's products)." = "Google's live transcription, steadier in a noisy room. Needs a Gemini API key (use the paid tier: free-tier data is used to improve Google's products).";
 "Google's model made for translation (55 languages), smaller and faster than Gemma 4 E4B. Line by line, without the earlier lines or the glossary; replies and the summary use another model. Set it up below." = "Google's model made for translation (55 languages), smaller and faster than Gemma 4 E4B. Line by line, without the earlier lines or the glossary; replies and the summary use another model. Set it up below.";
 "Google's newest Flash; 4–7 seconds a sentence (its thinking cannot be turned off), too slow for live captions. Needs a Gemini API key." = "Google's newest Flash; 4–7 seconds a sentence (its thinking cannot be turned off), too slow for live captions. Needs a Gemini API key.";
@@ -190,6 +192,7 @@
 "Listening (sentence by sentence)" = "Listening (sentence by sentence)";
 "Live Translate connection dropped; captions use the text model for now, trying again in %@ s…" = "Live Translate connection dropped; captions use the text model for now, trying again in %@ s…";
 "Live Translate is connected again." = "Live Translate is connected again.";
+"Live Translate model" = "Live Translate model";
 "Live Translate refused the connection (check the Gemini key); captions are translated by the text model." = "Live Translate refused the connection (check the Gemini key); captions are translated by the text model.";
 "Live summary" = "Live summary";
 "Loading the on-device recognition models…" = "Loading the on-device recognition models…";
